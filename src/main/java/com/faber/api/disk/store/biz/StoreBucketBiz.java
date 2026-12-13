@@ -30,6 +30,8 @@ import java.util.List;
 @Transactional
 public class StoreBucketBiz extends BaseBiz<StoreBucketMapper, StoreBucket> {
 
+    private static final long DEFAULT_QUOTA_BYTES = 10L * 1024 * 1024 * 1024;
+
     @Resource
     StoreBucketUserBiz storeBucketUserBiz;
 
@@ -42,6 +44,10 @@ public class StoreBucketBiz extends BaseBiz<StoreBucketMapper, StoreBucket> {
         if (entity == null || StrUtil.isBlank(entity.getName())) {
             throw new BuzzException("文件库名称不能为空");
         }
+        if (entity.getQuotaBytes() == null) {
+            entity.setQuotaBytes(DEFAULT_QUOTA_BYTES);
+        }
+        validateBucketMetadata(entity);
         if (!super.save(entity)) {
             return false;
         }
@@ -56,6 +62,15 @@ public class StoreBucketBiz extends BaseBiz<StoreBucketMapper, StoreBucket> {
         }
 
         return true;
+    }
+
+    private void validateBucketMetadata(StoreBucket entity) {
+        if (entity.getQuotaBytes() != null && entity.getQuotaBytes() <= 0) {
+            throw new BuzzException("仓库配额必须大于零");
+        }
+        if (entity.getIcon() != null && entity.getIcon().length() > 128) {
+            throw new BuzzException("仓库图标标识不能超过128个字符");
+        }
     }
 
     public List<Integer> getMyIds() {
@@ -120,6 +135,7 @@ public class StoreBucketBiz extends BaseBiz<StoreBucketMapper, StoreBucket> {
         if (entity.getName() != null && StrUtil.isBlank(entity.getName())) {
             throw new BuzzException("文件库名称不能为空");
         }
+        validateBucketMetadata(entity);
         requireManage(entity.getId());
         return super.updateById(entity);
     }
@@ -232,21 +248,23 @@ public class StoreBucketBiz extends BaseBiz<StoreBucketMapper, StoreBucket> {
 
         for (StoreBucket bucket : bucketList) {
             Long size = storeFileBiz.getBaseMapper().sumFileSizeByBucketId(bucket.getId());
-            bucket.setSize(size);
 
             Long dirCount = storeFileBiz.lambdaQuery()
                     .eq(StoreFile::getBucketId, bucket.getId())
                     .eq(StoreFile::getDir, true)
                     .count();
-            bucket.setDirCount(dirCount);
 
             Long fileCount = storeFileBiz.lambdaQuery()
                     .eq(StoreFile::getBucketId, bucket.getId())
                     .eq(StoreFile::getDir, false)
                     .count();
-            bucket.setFileCount(fileCount);
 
-            this.updateById(bucket);
+            StoreBucket statistics = new StoreBucket();
+            statistics.setId(bucket.getId());
+            statistics.setSize(size);
+            statistics.setDirCount(dirCount);
+            statistics.setFileCount(fileCount);
+            this.updateById(statistics);
         }
     }
 

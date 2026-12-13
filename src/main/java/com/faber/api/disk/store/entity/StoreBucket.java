@@ -37,4 +37,8 @@ public class StoreBucket extends BaseTnDelEntity {
     @ExcelProperty("文件数量")
     private Long fileCount;
 
+    private Long quotaBytes;
+
+    private String icon;
+
 }
