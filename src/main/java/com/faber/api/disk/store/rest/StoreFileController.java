@@ -40,6 +40,12 @@ public class StoreFileController extends BaseTreeController<StoreFileBiz, StoreF
         return ok(baseBiz.createAccessResource(storeFileId));
     }
 
+    @PostMapping("/previewResource/{storeFileId}")
+    @LogNoRet
+    public Ret<FilePreviewResourceRetVo> previewResource(@PathVariable("storeFileId") Integer storeFileId) {
+        return ok(baseBiz.createPreviewResource(storeFileId));
+    }
+
     @FaLogOpr(value = "批量下载", crud = LogCrudEnum.R)
     @LogNoRet
     @RequestMapping(value = "/downloadZip", method = RequestMethod.POST)

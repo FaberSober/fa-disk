@@ -8,6 +8,8 @@ import cn.hutool.core.util.ZipUtil;
 //import com.alicp.jetcache.anno.Cached;
 import com.baomidou.mybatisplus.core.conditions.query.QueryWrapper;
 import com.faber.api.base.admin.biz.FileSaveBiz;
+import com.faber.api.base.admin.biz.DiskPreviewAccess;
+import com.faber.core.context.TenantContext;
 import com.faber.api.base.admin.biz.FilePreviewTicketBiz;
 import com.faber.api.base.admin.entity.FileSave;
 import com.faber.api.base.admin.vo.ret.FilePreviewResourceRetVo;
@@ -53,7 +55,7 @@ import java.util.stream.Collectors;
  * @date 2022-12-22 09:31:17
  */
 @Service
-public class StoreFileBiz extends BaseTreeBiz<StoreFileMapper, StoreFile> {
+public class StoreFileBiz extends BaseTreeBiz<StoreFileMapper, StoreFile> implements DiskPreviewAccess {
 
     public static final String ROOT_DIR_NAME = "全部文件";
 
@@ -119,11 +121,31 @@ public class StoreFileBiz extends BaseTreeBiz<StoreFileMapper, StoreFile> {
         return file;
     }
 
-    public FilePreviewResourceRetVo createAccessResource(Integer storeFileId) {
+    private StoreFile requirePreviewFile(Integer storeFileId) {
         StoreFile storeFile = requireAccessible(storeFileId);
         if (Boolean.TRUE.equals(storeFile.getDir()) || storeFile.getFileId() == null) {
             throw new BuzzException("该网盘记录不是可访问的文件");
         }
+        return storeFile;
+    }
+
+    @Override
+    public void checkPreviewAccess(Integer storeFileId, String fileId) {
+        StoreFile current = requirePreviewFile(storeFileId);
+        if (!Objects.equals(current.getFileId(), fileId)
+                || !Objects.equals(current.getTenantId(), TenantContext.getTenantId())) {
+            throw new BuzzException("网盘文件已变更，请重新打开");
+        }
+    }
+
+    public FilePreviewResourceRetVo createPreviewResource(Integer storeFileId) {
+        StoreFile file = requirePreviewFile(storeFileId);
+        String ticket = filePreviewTicketBiz.createTicket(file.getFileId()).getTicket();
+        return filePreviewTicketBiz.exchangeDiskPreview(ticket, storeFileId);
+    }
+
+    public FilePreviewResourceRetVo createAccessResource(Integer storeFileId) {
+        StoreFile storeFile = requirePreviewFile(storeFileId);
         String ticket = filePreviewTicketBiz.createTicket(storeFile.getFileId()).getTicket();
         return filePreviewTicketBiz.exchangeTicket(ticket);
     }
