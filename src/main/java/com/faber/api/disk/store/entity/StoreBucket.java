@@ -2,6 +2,9 @@ package com.faber.api.disk.store.entity;
 
 import com.alibaba.excel.annotation.ExcelProperty;
 import com.baomidou.mybatisplus.annotation.IdType;
+import com.baomidou.mybatisplus.annotation.TableField;
+import com.faber.api.base.icon.FaIcon;
+import com.faber.core.config.mybatis.handler.UniversalJsonTypeHandler;
 import com.baomidou.mybatisplus.annotation.TableId;
 import com.baomidou.mybatisplus.annotation.TableName;
 import com.faber.core.annotation.FaModalName;
@@ -17,7 +20,7 @@ import lombok.Data;
  * @date 2022-12-22 09:31:17
  */
 @FaModalName(name = "STORE-库")
-@TableName("disk_store_bucket")
+@TableName(value = "disk_store_bucket", autoResultMap = true)
 @Data
 public class StoreBucket extends BaseTnDelEntity {
 
@@ -40,5 +43,8 @@ public class StoreBucket extends BaseTnDelEntity {
     private Long quotaBytes;
 
     private String icon;
+
+    @TableField(typeHandler = UniversalJsonTypeHandler.class)
+    private FaIcon iconConfig;
 
 }

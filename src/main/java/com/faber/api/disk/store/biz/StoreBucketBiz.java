@@ -2,6 +2,7 @@ package com.faber.api.disk.store.biz;
 
 import com.baomidou.mybatisplus.core.conditions.query.QueryWrapper;
 import cn.hutool.core.util.StrUtil;
+import com.faber.api.base.icon.IconValidator;
 import com.faber.api.disk.store.entity.StoreBucket;
 import com.faber.api.disk.store.entity.StoreBucketUser;
 import com.faber.api.disk.store.entity.StoreFile;
@@ -31,6 +32,9 @@ import java.util.List;
 public class StoreBucketBiz extends BaseBiz<StoreBucketMapper, StoreBucket> {
 
     private static final long DEFAULT_QUOTA_BYTES = 10L * 1024 * 1024 * 1024;
+
+    @Resource
+    private IconValidator iconValidator;
 
     @Resource
     StoreBucketUserBiz storeBucketUserBiz;
@@ -67,6 +71,10 @@ public class StoreBucketBiz extends BaseBiz<StoreBucketMapper, StoreBucket> {
     private void validateBucketMetadata(StoreBucket entity) {
         if (entity.getQuotaBytes() != null && entity.getQuotaBytes() <= 0) {
             throw new BuzzException("仓库配额必须大于零");
+        }
+        if (entity.getIconConfig() != null) {
+            iconValidator.validate(entity.getIconConfig());
+            entity.setIcon("");
         }
         if (entity.getIcon() != null && entity.getIcon().length() > 128) {
             throw new BuzzException("仓库图标标识不能超过128个字符");
@@ -137,6 +145,11 @@ public class StoreBucketBiz extends BaseBiz<StoreBucketMapper, StoreBucket> {
         }
         validateBucketMetadata(entity);
         requireManage(entity.getId());
+        // 显式提交旧标识或空字符串时清除配置，省略两个字段时保留原图标。
+        if (entity.getIconConfig() == null && entity.getIcon() != null) {
+            return lambdaUpdate().eq(StoreBucket::getId, entity.getId())
+                    .set(StoreBucket::getIconConfig, null).update(entity);
+        }
         return super.updateById(entity);
     }
 
