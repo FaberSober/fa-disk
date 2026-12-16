@@ -37,9 +37,7 @@ class StoreFilePreviewTest {
     @Test
     void onlyPreviewUsesDiskBoundExchange() {
         biz.createPreviewResource(23);
-        verify(tickets).exchangeDiskPreview("once", 23, null);
-        biz.createPreviewResource(23, "standalone");
-        verify(tickets).exchangeDiskPreview("once", 23, "standalone");
+        verify(tickets).exchangeDiskPreview("once", 23);
         clearInvocations(tickets);
         biz.createAccessResource(23);
         verify(tickets).createTicket("latest");
@@ -56,7 +54,6 @@ class StoreFilePreviewTest {
         assertThrows(BuzzException.class, () -> biz.createPreviewResource(23));
         doThrow(new BuzzException("无权访问")).when(biz).requireAccessible(23);
         assertThrows(BuzzException.class, () -> biz.createPreviewResource(23));
-        assertThrows(BuzzException.class, () -> biz.createPreviewResource(23, "standalone"));
         verifyNoInteractions(tickets);
     }
 

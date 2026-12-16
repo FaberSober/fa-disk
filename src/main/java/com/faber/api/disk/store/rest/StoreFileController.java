@@ -42,9 +42,8 @@ public class StoreFileController extends BaseTreeController<StoreFileBiz, StoreF
 
     @PostMapping("/previewResource/{storeFileId}")
     @LogNoRet
-    public Ret<FilePreviewResourceRetVo> previewResource(@PathVariable("storeFileId") Integer storeFileId,
-            @RequestHeader(value = "X-Preview-Mode", required = false) String mode) {
-        return ok(baseBiz.createPreviewResource(storeFileId, mode));
+    public Ret<FilePreviewResourceRetVo> previewResource(@PathVariable("storeFileId") Integer storeFileId) {
+        return ok(baseBiz.createPreviewResource(storeFileId));
     }
 
     @FaLogOpr(value = "批量下载", crud = LogCrudEnum.R)
