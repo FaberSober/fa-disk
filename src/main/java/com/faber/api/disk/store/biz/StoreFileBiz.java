@@ -139,9 +139,13 @@ public class StoreFileBiz extends BaseTreeBiz<StoreFileMapper, StoreFile> implem
     }
 
     public FilePreviewResourceRetVo createPreviewResource(Integer storeFileId) {
+        return createPreviewResource(storeFileId, null);
+    }
+
+    public FilePreviewResourceRetVo createPreviewResource(Integer storeFileId, String mode) {
         StoreFile file = requirePreviewFile(storeFileId);
         String ticket = filePreviewTicketBiz.createTicket(file.getFileId()).getTicket();
-        return filePreviewTicketBiz.exchangeDiskPreview(ticket, storeFileId);
+        return filePreviewTicketBiz.exchangeDiskPreview(ticket, storeFileId, mode);
     }
 
     public FilePreviewResourceRetVo createAccessResource(Integer storeFileId) {
